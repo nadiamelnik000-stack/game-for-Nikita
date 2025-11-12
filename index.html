@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Игра для Никиты</title>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin:0; padding:0;
+       background: linear-gradient(135deg, #a8e6cf, #dcedc1); color:#034732; text-align:center;}
+h1,h2 { color:#034732;}
+.hidden { display:none;}
+input[type="text"] { padding:12px; font-size:18px; border:2px solid #034732; border-radius:8px; outline:none; width:250px;}
+input[type="text"]:focus { border-color:#00b894;}
+button { padding:12px 25px; margin:15px 10px; font-size:18px; cursor:pointer; border:none; border-radius:10px; background-color:#00b894; color:white; transition:0.3s;}
+button:hover { background-color:#019875;}
+small { display:block; margin-top:10px; color:#045d37;}
+#gameContent { margin:20px auto; padding:20px; background-color:#dcedc1; border-radius:12px; box-shadow:0 4px 8px rgba(0,0,0,0.2); max-width:95%;}
+.heart { color:red; font-size:20px;}
+#maze { display:grid; grid-template-columns: repeat(12, 40px); grid-template-rows: repeat(12, 40px); gap:2px; justify-content:center;}
+.cell { width:40px; height:40px; border-radius:4px;}
+.wall { background-color:#034732;}
+.path { background-color:#dcedc1;}
+.player { background-color:#00b894; display:flex; justify-content:center; align-items:center; color:white; font-weight:bold;}
+.goal { background-color:#ff7675; display:flex; justify-content:center; align-items:center; color:white; font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div id="login">
+    <h1>Введите пароль</h1>
+    <input type="text" id="password" placeholder="Пароль"><br>
+    <button onclick="checkPassword()">Войти</button>
+    <small>Подсказка: пароль — это имя самого прекрасного мальчика на свете.</small>
+</div>
+
+<div id="menu" class="hidden">
+    <h1>Меню игр <span class="heart">❤️</span></h1>
+    <button onclick="startGame('labyrinth')">1. Лабиринт</button>
+    <button onclick="startGame('quiz')">2. Тест</button>
+    <button onclick="startGame('clicker')">3. Кликер</button>
+    <button id="letterBtn" onclick="startGame('letter')">Секретное письмо 💌</button>
+</div>
+
+<div id="game" class="hidden">
+    <div id="gameContent"></div>
+    <button onclick="backToMenu()">Назад в меню</button>
+</div>
+
+<script>
+let completedGames={labyrinth:false,quiz:false,clicker:false};
+let quizCorrect=false;
+
+function checkPassword(){
+    const pass=document.getElementById('password').value;
+    if(pass.toLowerCase()==='никита'){
+        document.getElementById('login').classList.add('hidden');
+        document.getElementById('menu').classList.remove('hidden');
+        document.getElementById('letterBtn').disabled=true;
+    } else alert('Неверный пароль');
+}
+
+function backToMenu(){
+    document.getElementById('game').classList.add('hidden');
+    document.getElementById('menu').classList.remove('hidden');
+}
+
+function startGame(game){
+    const gc=document.getElementById('gameContent');
+    gc.innerHTML='';
+    document.getElementById('menu').classList.add('hidden');
+    document.getElementById('game').classList.remove('hidden');
+
+    if(game==='labyrinth') loadLabyrinth();
+    else if(game==='quiz') loadQuiz();
+    else if(game==='clicker') loadClicker();
+    else if(game==='letter') loadLetter();
+}
+
+function updateMenu(){
+    const btn=document.getElementById('letterBtn');
+    if(completedGames.labyrinth && completedGames.quiz && completedGames.clicker) btn.disabled=false;
+    else btn.disabled=true;
+}
+
+/* ===== Лабиринт ===== */
+const mazeMap=[
+  [1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,1,0,0,0,1,0,0,1],
+  [1,0,1,0,1,0,1,0,1,0,1,1],
+  [1,0,1,0,0,0,1,0,0,0,0,1],
+  [1,0,1,1,1,0,1,1,1,1,0,1],
+  [1,0,0,0,0,0,0,0,0,1,0,1],
+  [1,1,1,0,1,1,1,1,0,1,0,1],
+  [1,0,0,0,0,0,0,1,0,0,0,1],
+  [1,0,1,1,1,1,0,1,1,1,0,1],
+  [1,0,0,0,0,0,0,0,0,1,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1]
+];
+let playerPos={x:1,y:1};
+const goalPos={x:10,y:9};
+
+function loadLabyrinth(){
+    const gc=document.getElementById('gameContent');
+    gc.innerHTML='<div id="maze"></div><div id="message"></div><img id="hugImage" style="width:200px;border-radius:12px;margin-top:10px;" />';
+    drawMaze();
+}
+
+function drawMaze(){
+    const mazeDiv=document.getElementById('maze');
+    mazeDiv.innerHTML='';
+    for(let y=0;y<mazeMap.length;y++){
+        for(let x=0;x<mazeMap[y].length;x++){
+            const c=document.createElement('div');
+            c.classList.add('cell');
+            if(x===playerPos.x && y===playerPos.y)c.classList.add('player');
+            else if(x===goalPos.x && y===goalPos.y)c.classList.add('goal');
+            else if(mazeMap[y][x]===1)c.classList.add('wall');
+            else c.classList.add('path');
+            mazeDiv.appendChild(c);
+        }
+    }
+}
+
+function movePlayer(dx,dy){
+    const nx=playerPos.x+dx; const ny=playerPos.y+dy;
+    if(mazeMap[ny][nx]===0){ playerPos.x=nx; playerPos.y=ny; drawMaze(); checkGoal(); }
+}
+
+function checkGoal(){
+    if(playerPos.x===goalPos.x && playerPos.y===goalPos.y){
+        document.getElementById('message').innerText='Ты дошёл до меня! 🤗';
+        document.getElementById('hugImage').src='hug.png';
+        completedGames.labyrinth=true;
+        updateMenu();
+    }
+}
+
+// Свайпы
+let touchStartX=0, touchStartY=0;
+document.addEventListener('touchstart',e=>{
+    const t=e.touches[0]; touchStartX=t.clientX; touchStartY=t.clientY;
+});
+document.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0];
+    const dx=t.clientX-touchStartX;
+    const dy=t.clientY-touchStartY;
+    if(Math.abs(dx)>Math.abs(dy)){
+        if(dx>0) movePlayer(1,0);
+        else movePlayer(-1,0);
+    } else {
+        if(dy>0) movePlayer(0,1);
+        else movePlayer(0,-1);
+    }
+});
+
+/* ===== Тест ===== */
+const quizQuestions=[
+  {q:'Какой цвет волос я себе хочу?',a:'Блонд',options:['Блонд','Синий','Рыжий']},
+  {q:'Какую страну я хочу посетить?',a:'Франция',options:['Италия','Франция','Япония']},
+  {q:'Как я отношусь к лёгкому удушению?',a:'Хорошо',options:['Не нравится','Хорошо','Нейтрально']},
+  {q:'Когда мой день ангела?',a:'17 сентября',options:['31 декабря','1 января','17 сентября']},
+  {q:'Какой макияж я люблю?',a:'Легкий',options:['Легкий','Яркий','Средний']},
+  {q:'Какое мое любимое дикое животное?',a:'Белка',options:['Лиса','Белка','Медведь']},
+  {q:'Во сколько я родилась?',a:'01:40',options:['22:20','12:00','01:40']},
+  {q:'Мое любимое время суток?',a:'Вечер',options:['Утро','День','Вечер']},
+  {q:'Какие мои любимые трусы?',a:'Черные',options:['Черные','Белые','Розовые']},
+  {q:'Кто мой самый любимый мальчик?',a:'Никита',options:['Никита','Никита','Никита']},
+];
+
+function loadQuiz(){
+    const gc=document.getElementById('gameContent');
+    let current=0,score=0;
+    quizCorrect=false;
+    gc.innerHTML='<div id="quizBox"></div>';
+    function showQuestion(){
+        const q=quizQuestions[current];
+        const qb=document.getElementById('quizBox');
+        qb.innerHTML=`<h2>Вопрос ${current+1}</h2><p>${q.q}</p>`;
+        q.options.forEach(o=>{
+            const btn=document.createElement('button');
+            btn.innerText=o;
+            btn.onclick=()=>{
+                if(o===q.a) score++;
+                current++;
+                if(current<quizQuestions.length) showQuestion();
+                else {
+                    qb.innerHTML=`<h2>Результат: ${score} из ${quizQuestions.length}</h2>`;
+                    if(score===quizQuestions.length){ quizCorrect=true; completedGames.quiz=true; updateMenu(); }
+                    else { alert('Чтобы пройти тест полностью, нужно ответить правильно на все вопросы.'); }
+                }
+            };
+            qb.appendChild(btn);
+        });
+    }
+    showQuestion();
+}
+
+/* ===== Кликер ===== */
+let clicks=0;
+const clickGoal = 143;
+const clickImages = {92:'click92.png', 143:'click143.png'};
+
+function loadClicker(){
+    const gc=document.getElementById('gameContent');
+    clicks=0;
+    gc.innerHTML=`<h2>Кликер ❤️</h2>
+                  <p id='clicksText'>Клики: 0</p>
+                  <button id='clickBtn'>Кликни!</button><br>
+                  <img id='clickImage' style='width:200px;border-radius:12px;margin-top:10px;' />`;
+    document.getElementById('clickBtn').onclick=()=>{
+        clicks++;
+        document.getElementById('clicksText').innerText=`Клики: ${clicks}`;
+        if(clickImages[clicks]) document.getElementById('clickImage').src=clickImages[clicks];
+        if(clicks>=clickGoal){ completedGames.clicker=true; updateMenu(); }
+    };
+}
+
+/* ===== Секретное письмо ===== */
+function loadLetter(){
+    const gc=document.getElementById('gameContent');
+    if(!(completedGames.labyrinth && completedGames.quiz && completedGames.clicker)){
+        gc.innerHTML='<h2>Секретное письмо 💌</h2><p>Сначала нужно пройти все игры 💚</p>';
+        return;
+    }
+    gc.innerHTML='<h2>Секретное письмо 💌</h2><p>Дорогой Никита, спасибо, что прошёл все игры! С днем рождения! Я тебя очень сильно люблю солнышно. Напиши мне свое секретное слово, чтобы получить подарочек! Твоё секретное слово: Хаос</p>';
+}
+</script>
+
+</body>
+</html>
